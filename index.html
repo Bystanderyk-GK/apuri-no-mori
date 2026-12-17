@@ -916,8 +916,8 @@
           <span class="counter-num"><span id="counterTotal">–</span><small>回</small></span>
         </span>
         <span class="counter-cell">
-          <span class="counter-label">今日</span>
-          <span class="counter-num"><span id="counterToday">–</span><small>回</small></span>
+          <span class="counter-label">昨日</span>
+          <span class="counter-num"><span id="counterYesterday">–</span><small>回</small></span>
         </span>
       </div>
     </footer>
@@ -975,13 +975,13 @@
 
         // 訪問カウンターの数値が取れたら、お客様の順番を伝える
         // セリフをたまに混ぜる（取れなければ出さない）
-        var visitorCounts = { today: null, total: null };
+        var visitorCounts = { yesterday: null, total: null };
         function refreshSpeechLines() {
           var current = lines[idx];
           lines = baseLines.slice();
-          if (visitorCounts.today !== null && visitorCounts.today > 0) {
+          if (visitorCounts.yesterday !== null && visitorCounts.yesterday > 0) {
             lines.splice(2, 0,
-              'あなたは今日<br />' + visitorCounts.today.toLocaleString('ja-JP') + '人目のお客様だよ');
+              '昨日は' + visitorCounts.yesterday.toLocaleString('ja-JP') + '人のお客様が<br />来てくれたよ');
           }
           if (visitorCounts.total !== null && visitorCounts.total > 0) {
             lines.splice(lines.length - 1, 0,
@@ -1134,7 +1134,8 @@
         // GoatCounter (https://www.goatcounter.com/) 連携
         // 計測URL: https://apuri-no-mori.goatcounter.com/count
         // 訪問の計測（分析）と、フッターの訪問カウンター
-        // （総計・今日）が有効になっている。
+        // （総計・昨日）が有効になっている。当日分は反映が
+        // 遅れるため、日別は昨日の分を表示する。
         // ============================================================
         var GOATCOUNTER_CODE = 'apuri-no-mori';
 
@@ -1149,10 +1150,10 @@
           gcScript.setAttribute('data-goatcounter', gcBase + '/count');
           document.head.appendChild(gcScript);
 
-          // フッターの訪問カウンター（総計・今日）
+          // フッターの訪問カウンター（総計・昨日）
           var counterBox = document.getElementById('visitorCounter');
           var counterTotal = document.getElementById('counterTotal');
-          var counterToday = document.getElementById('counterToday');
+          var counterYesterday = document.getElementById('counterYesterday');
 
           function parseCount(value) {
             var n = parseInt(String(value).replace(/[^0-9]/g, ''), 10);
@@ -1185,16 +1186,16 @@
             }).catch(function () { /* 取得できなければカウンターは出さない */ });
 
             var now = new Date();
-            var tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1);
+            var yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
             fetchCount(
-              gcBase + '/counter/TOTAL.json?start=' + dateStr(now) + '&end=' + dateStr(tomorrow)
-            ).then(function (today) {
-              if (today !== null) {
-                counterToday.textContent = today.toLocaleString('ja-JP');
-                visitorCounts.today = today;
+              gcBase + '/counter/TOTAL.json?start=' + dateStr(yesterday) + '&end=' + dateStr(now)
+            ).then(function (yesterdayCount) {
+              if (yesterdayCount !== null) {
+                counterYesterday.textContent = yesterdayCount.toLocaleString('ja-JP');
+                visitorCounts.yesterday = yesterdayCount;
                 refreshSpeechLines();
               }
-            }).catch(function () { /* 今日の分が取れなければ「–」のまま */ });
+            }).catch(function () { /* 昨日の分が取れなければ「–」のまま */ });
           }
         }
 
